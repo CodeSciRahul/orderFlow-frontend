@@ -1,75 +1,57 @@
-# React + TypeScript + Vite
+# OrderFlow Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Vite + React + TypeScript frontend for OrderFlow, built with **Tailwind CSS v4**, **shadcn/ui**, **TanStack Query**, and **Axios**.
 
-Currently, two official plugins are available:
+### Tech stack
+- **UI**: Tailwind CSS v4 + shadcn/ui (Base UI primitives)
+- **Data fetching**: TanStack Query (`@tanstack/react-query`) + Axios
+- **Build tooling**: Vite
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### Running locally
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Configure API base URL in `.env`:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
+
+### Folder structure (high level)
+
+`src/` is organized by responsibility (scales well as features grow):
+
+- **`api/`**: Axios instance + shared error handling
+  - `src/api/apiClient.ts`: base URL, interceptors
+  - `src/api/apiError.ts`: normalized API errors
+  - `src/api/unwrapResponse.ts`: unwraps backend response `{ success, data }`
+- **`services/`**: network calls (no React)
+  - ex: `src/services/fetchOrders.ts`
+  - ex: `src/services/fetchSchedulerExecutionLogs.ts`
+- **`hooks/`**: TanStack Query hooks + UI hooks
+  - ex: `src/hooks/useFetchOrders.ts`
+  - ex: `src/hooks/useDebouncedValue.ts` (debounce)
+- **`components/`**: UI/feature components
+  - `src/components/orders/*`: Orders dashboard (grid/table, search, pagination, history dialog)
+  - `src/components/scheduler-logs/*`: Scheduler logs dashboard
+  - `src/components/ui/*`: shadcn/ui components
+- **`constants/`**: routes + query keys
+  - `src/constants/apiRoutes.ts`
+  - `src/constants/queryKeys.ts`
+- **`providers/`**: app providers
+  - `src/providers/QueryProvider.tsx` (QueryClient + TooltipProvider)
+- **`types/`**: shared types that mirror backend DTOs
+
+### Features implemented
+- **Orders dashboard**
+  - Grid + table view
+  - Debounced search by **orderId** / **customerName**
+  - Status filter + pagination
+  - Click order to view animated status-history stepper
+- **Scheduler logs dashboard**
+  - Shows last run + list of runs
+  - Status filter + pagination
+
