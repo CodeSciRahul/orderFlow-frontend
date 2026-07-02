@@ -9,3 +9,8 @@ export type {
   OrderStatus,
 } from './order.types'
 export { OrderStatus as OrderStatusEnum } from './order.types'
+export type {
+  OrderStatusHistory,
+  OrderStatusHistoryItem,
+} from './orderStatusHistory.types'
+

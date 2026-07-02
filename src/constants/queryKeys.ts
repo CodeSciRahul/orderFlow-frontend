@@ -7,4 +7,10 @@ export const queryKeys = {
     list: (params?: GetOrdersParams) =>
       [...queryKeys.orders.lists(), params ?? {}] as const,
   },
+  orderStatusHistory: {
+    all: ['orderStatusHistory'] as const,
+    details: () => [...queryKeys.orderStatusHistory.all, 'detail'] as const,
+    detail: (orderId: string) =>
+      [...queryKeys.orderStatusHistory.details(), orderId] as const,
+  },
 } as const
