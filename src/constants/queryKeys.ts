@@ -13,4 +13,11 @@ export const queryKeys = {
     detail: (orderId: string) =>
       [...queryKeys.orderStatusHistory.details(), orderId] as const,
   },
+  schedulerExecutionLogs: {
+    all: ['schedulerExecutionLogs'] as const,
+    lists: () => [...queryKeys.schedulerExecutionLogs.all, 'list'] as const,
+    list: (filters?: unknown) =>
+      [...queryKeys.schedulerExecutionLogs.lists(), filters ?? {}] as const,
+    last: () => [...queryKeys.schedulerExecutionLogs.all, 'last'] as const,
+  },
 } as const

@@ -11,6 +11,7 @@ import {
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -21,6 +22,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFetchOrders } from '@/hooks/useFetchOrders'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { usePagination } from '@/hooks/usePagination'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -59,8 +61,8 @@ function OrdersLoadingSkeleton({ view }: { view: ViewMode }) {
 
 function OrdersEmptyState() {
   return (
-    <div className="order-view-enter flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary/20 bg-gradient-to-br from-primary/5 to-transparent px-6 py-20 text-center">
-      <div className="mb-5 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 p-5 text-primary shadow-lg shadow-primary/10">
+    <div className="order-view-enter flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary/20 bg-linear-to-br from-primary/5 to-transparent px-6 py-20 text-center">
+      <div className="mb-5 rounded-2xl bg-linear-to-br from-primary/20 to-primary/5 p-5 text-primary shadow-lg shadow-primary/10">
         <PackageOpen className="size-10" />
       </div>
       <h3 className="text-xl font-semibold">No orders found</h3>
@@ -105,8 +107,11 @@ function StatCard({ label, value, icon, accent }: StatCardProps) {
 export function OrdersPage() {
   const [view, setView] = useState<ViewMode>('grid')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [searchText, setSearchText] = useState('')
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
+
+  const debouncedSearchText = useDebouncedValue(searchText, 300)
 
   const queryParams = useMemo<GetOrdersParams | undefined>(
     () => (statusFilter === 'all' ? undefined : { status: statusFilter }),
@@ -116,17 +121,28 @@ export function OrdersPage() {
   const { data: orders = [], isLoading, isError, error, refetch, isFetching } =
     useFetchOrders(queryParams)
 
+  const filteredOrders = useMemo(() => {
+    const query = debouncedSearchText.trim().toLowerCase()
+    if (!query) return orders
+
+    return orders.filter((order) => {
+      const orderId = order.orderId.toLowerCase()
+      const customerName = order.customerName.toLowerCase()
+      return orderId.includes(query) || customerName.includes(query)
+    })
+  }, [debouncedSearchText, orders])
+
   const stats = useMemo(() => {
-    const totalRevenue = orders.reduce((sum, o) => sum + o.amount, 0)
-    const processingCount = orders.filter(
+    const totalRevenue = filteredOrders.reduce((sum, o) => sum + o.amount, 0)
+    const processingCount = filteredOrders.filter(
       (o) => o.orderStatus === 'processing',
     ).length
-    const deliveredCount = orders.filter(
+    const deliveredCount = filteredOrders.filter(
       (o) => o.orderStatus === 'delivered',
     ).length
 
     return { totalRevenue, processingCount, deliveredCount }
-  }, [orders])
+  }, [filteredOrders])
 
   const {
     page,
@@ -137,16 +153,16 @@ export function OrdersPage() {
     setPageSize,
     resetPage,
   } = usePagination({
-    totalItems: orders.length,
+    totalItems: filteredOrders.length,
     initialPageSize: 9,
   })
 
   const paginatedOrders = useMemo(
-    () => orders.slice(sliceRange.start, sliceRange.end),
-    [orders, sliceRange.end, sliceRange.start],
+    () => filteredOrders.slice(sliceRange.start, sliceRange.end),
+    [filteredOrders, sliceRange.end, sliceRange.start],
   )
 
-  const animationKey = `${view}-${page}-${statusFilter}-${pageSize}`
+  const animationKey = `${view}-${page}-${statusFilter}-${pageSize}-${debouncedSearchText}`
 
   const handleStatusChange = (value: string | null) => {
     if (!value) return
@@ -173,7 +189,7 @@ export function OrdersPage() {
       <div className="floating-orb floating-orb-2" />
       <div className="floating-orb floating-orb-3" />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         <header className="order-view-enter mb-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-3">
@@ -205,11 +221,11 @@ export function OrdersPage() {
             </Button>
           </div>
 
-          {!isLoading && !isError && orders.length > 0 && (
+          {!isLoading && !isError && filteredOrders.length > 0 && (
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
                 label="Total Orders"
-                value={String(orders.length)}
+                value={String(filteredOrders.length)}
                 icon={<ShoppingBag className="size-5" />}
               />
               <StatCard
@@ -264,6 +280,30 @@ export function OrdersPage() {
             </Tabs>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex w-full items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 py-1 sm:w-[280px]">
+                <Search className="size-4 text-primary/70" />
+                <Input
+                  value={searchText}
+                  onChange={(event) => {
+                    setSearchText(event.target.value)
+                    resetPage()
+                  }}
+                  placeholder="Search order ID or customer..."
+                  className="h-9 border-0 bg-transparent text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
+                {searchText.length > 0 && (
+                  <button
+                    type="button"
+                    className="rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => {
+                      setSearchText('')
+                      resetPage()
+                    }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
               <div className="flex items-center gap-2 rounded-xl border border-border/50 bg-background/50 px-3 py-1">
                 <Search className="size-4 text-primary/70" />
                 <Select value={statusFilter} onValueChange={handleStatusChange}>
@@ -319,7 +359,7 @@ export function OrdersPage() {
                 Try again
               </Button>
             </div>
-          ) : orders.length === 0 ? (
+          ) : filteredOrders.length === 0 ? (
             <OrdersEmptyState />
           ) : (
             <>
@@ -339,12 +379,12 @@ export function OrdersPage() {
             </>
           )}
 
-          {!isLoading && !isError && orders.length > 0 && (
+          {!isLoading && !isError && filteredOrders.length > 0 && (
             <OrdersPagination
               className="mt-6 rounded-xl bg-muted/30 px-4 py-3"
               page={page}
               totalPages={totalPages}
-              totalItems={orders.length}
+              totalItems={filteredOrders.length}
               pageSize={pageSize}
               onPageChange={setPage}
             />

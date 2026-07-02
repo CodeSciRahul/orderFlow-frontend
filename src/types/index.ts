@@ -13,4 +13,8 @@ export type {
   OrderStatusHistory,
   OrderStatusHistoryItem,
 } from './orderStatusHistory.types'
+export type {
+  ExecutionStatus,
+  SchedulerExecutionLog,
+} from './schedulerExecutionLog.types'
 
