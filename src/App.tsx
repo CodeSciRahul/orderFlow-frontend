@@ -1,12 +1,7 @@
-import './App.css'
+import { OrdersPage } from '@/components/orders'
 
 function App() {
-
-  return (
-    <>
-    <h1>OrderFlow</h1>
-    </>
-  )
+  return <OrdersPage />
 }
 
 export default App
